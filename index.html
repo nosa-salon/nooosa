@@ -185,7 +185,7 @@ tabs();list();render();
      const c=await createUserWithEmailAndPassword(auth,e,p);
      await setDoc(doc(fs,"admins/"+c.user.uid),{name:n,phone:ph,email:e,approved:false,createdAt:Date.now()});
      sc.remove();alert("تم إرسال طلبك ✓ بعد موافقة المالك اقفل الصفحة وافتحها تاني.")}
-    catch(x){const k=x.code||"";m.textContent=k.includes("in-use")?"الإيميل ده مسجل قبل كده":k.includes("weak")?"الباسورد ضعيف":k.includes("invalid-email")?"الإيميل غير صحيح":reg?"تعذر إرسال الطلب":"الإيميل أو الباسورد غلط"}}}
+    catch(x){const k=x.code||"";m.textContent=k.includes("in-use")?"الإيميل ده مسجل قبل كده":k.includes("weak")?"الباسورد ضعيف":k.includes("invalid-email")?"الإيميل غير صحيح":(!reg&&/credential|wrong-password|user-not-found/.test(k))?"الإيميل أو الباسورد غلط":"تعذر ("+k+")"}}}
   draw();document.body.appendChild(sc)}
  function team(){const sh=document.createElement("div");sh.className="sheet";
   sh.innerHTML=`<div class="in"><div class="hd"><b>إدارة الأدمن</b><button class="x" id="tc">إغلاق ✕</button></div><div id="tl"></div></div>`;document.body.appendChild(sh);
