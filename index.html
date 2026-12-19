@@ -186,7 +186,7 @@ tabs();list();render();
      await setDoc(doc(fs,"admins/"+c.user.uid),{name:n,phone:ph,email:e,approved:false,createdAt:Date.now()});
      sc.remove();alert("تم إرسال طلبك ✓ بعد موافقة المالك اقفل الصفحة وافتحها تاني.")}
     catch(x){const k=x.code||"";m.textContent=k.includes("in-use")?"الإيميل ده مسجل قبل كده":k.includes("weak")?"الباسورد ضعيف":k.includes("invalid-email")?"الإيميل غير صحيح":(!reg&&/credential|wrong-password|user-not-found/.test(k))?"الإيميل أو الباسورد غلط":"تعذر ("+k+")"}}}
-  draw();document.body.appendChild(sc)}
+  document.body.appendChild(sc);draw()}
  function team(){const sh=document.createElement("div");sh.className="sheet";
   sh.innerHTML=`<div class="in"><div class="hd"><b>إدارة الأدمن</b><button class="x" id="tc">إغلاق ✕</button></div><div id="tl"></div></div>`;document.body.appendChild(sh);
   const un=onSnapshot(collection(fs,"admins"),q=>{$("tl").innerHTML=q.docs.map(d=>{const x=d.data();return `<div class="card"><b>${esc(x.name)}</b> <span class="mu">${x.approved?"✅ مفعّل":"⏳ في الانتظار"}</span><div class="mu" dir="ltr" style="text-align:right">${esc(x.email)} · ${esc(x.phone)}</div>${x.approved?`<button class="x" data-st="0" data-u="${d.id}">إيقاف</button>`:`<button class="a" data-st="1" data-u="${d.id}">موافقة</button>`} <button class="x" data-rm="${d.id}">حذف</button></div>`}).join("")||'<p class="mu">لا توجد طلبات.</p>'},()=>{});
