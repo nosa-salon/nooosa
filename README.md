@@ -11,7 +11,7 @@
 الأدمن يفتح الصفحة ← "دخول الأدمن" ← "سجّل كأدمن جديد" ← الاسم والتليفون والإيميل والباسورد. طلبه يظهر عندك في "👥 إدارة الأدمن" (تظهر لك أنتِ بس في آخر الصفحة) وتدوسي **موافقة** (أو إيقاف / حذف). رقم التليفون بيتسجل للتواصل بس، مش متحقق منه برسالة.
 
 ## 2) GitHub Pages
-1. repo جديد على GitHub ← Upload files ← ارفع كل الملفات (index.html, manifest.json, sw.js, icon-192.png, icon-512.png, firestore.rules, README.md).
+1. repo جديد على GitHub ← Upload files ← ارفع كل الملفات (كل الملفات اللي في الـ zip بعد فك الضغط).
 2. **Settings > Pages** ← Branch: main / root ← Save. اللينك: `https://USERNAME.github.io/REPO/`.
 3. في Firebase: **Authentication > Settings > Authorized domains** ← Add domain ← `USERNAME.github.io`.
 
