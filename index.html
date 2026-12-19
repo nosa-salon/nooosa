@@ -15,7 +15,7 @@ h1{margin:4px 0;font-size:26px;color:var(--ac)}.sub{color:var(--mu);margin:0 0 1
 h2{font-size:18px;margin:22px 0 8px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:6px 14px;margin-bottom:10px}
 .row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px dashed var(--bd)}.row:last-child{border:0}
-.p{color:var(--ac);font-weight:700;white-space:nowrap}
+.p{color:var(--ac);font-weight:800;font-size:25px;white-space:nowrap}.opt .p{font-size:18px}.fm{font-size:13px;color:var(--mu);font-weight:400}
 .offer{background:var(--ac2);border:1px solid var(--ac);border-radius:14px;padding:12px 14px;margin-bottom:10px}
 .offer b{font-size:16px}.offer ul{margin:6px 0;padding-inline-start:20px;color:var(--mu)}.big{font-size:22px;font-weight:800;color:var(--ac)}
 .mu{color:var(--mu);font-size:14px}
@@ -33,9 +33,9 @@ button.x{background:none;border:0;color:#c0392b;cursor:pointer;font:inherit}
 .opt{display:flex;justify-content:space-between;width:100%;padding:10px;margin:2px 0;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font:inherit;cursor:pointer}
 .wide{width:100%;margin-top:8px;padding:13px}
 .fab2{inset-inline-start:auto;inset-inline-end:16px;background:var(--card);color:var(--ac);border:1px solid var(--ac)}
-.er{display:flex;gap:6px;align-items:center}.er input{margin:2px 0}.er .pi{width:105px;flex:none}
+.er{display:flex;gap:6px;align-items:center}.er input{margin:2px 0}.er .pi{width:86px;flex:none}.fr{font-size:13px;white-space:nowrap;display:flex;align-items:center;gap:3px}.fr input{width:auto;margin:0}
 .day{background:var(--ac2);border:1px solid var(--gold);border-radius:14px;padding:10px 14px;margin-bottom:12px}.dh{font-weight:700;color:var(--ac);margin-bottom:4px}
-.orow{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 0;border-top:1px dashed var(--gold)}.dh+.orow{border-top:0}.orow .big{font-size:18px;white-space:nowrap}
+.orow{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 0;border-top:1px dashed var(--gold)}.dh+.orow{border-top:0}.orow .big{font-size:27px;white-space:nowrap}
 .auth{position:fixed;inset:0;z-index:50;background:#f7f3ee;color:#2a1a3a;overflow:auto;padding:calc(22px + env(safe-area-inset-top,0px)) 20px 40px}
 .auth .ai{max-width:560px;margin:0 auto}.auth h1{font-size:32px;margin:0 0 14px;color:#2a1a3a}.auth h2{font-size:24px;margin:20px 0 4px}
 .auth hr{border:0;border-top:3px solid #c9a961;margin:18px 0}.auth label{display:block;margin:16px 0 8px;font-size:17px}
@@ -54,6 +54,8 @@ button.x{background:none;border:0;color:#c0392b;cursor:pointer;font:inherit}
 .hp{background:#fffcf6;border:1px solid #eadfca;border-radius:14px;padding:12px;margin-top:12px;line-height:1.7}
 .lg{height:56px;width:56px;border-radius:14px;vertical-align:middle;margin-inline-end:10px}.inst{width:100%;margin:2px 0 4px;padding:12px;border:2px solid var(--gold);background:var(--card);color:var(--ac);border-radius:14px;font:inherit;font-weight:700;cursor:pointer}.how{line-height:2.1;padding-inline-start:22px}
 @font-face{font-family:Hamdy;src:url(hamdy.ttf) format("truetype");font-weight:100 900;font-display:swap}
+.ch{color:#fff;font-size:19px;margin:-6px -14px 4px;padding:11px 14px;border-radius:13px 13px 0 0}.ck{display:flex;align-items:center;gap:8px;margin:8px 0}.ck input{width:auto;margin:0}
+.gh{background:var(--card);color:var(--ac);border:2px solid var(--ac);border-radius:14px;padding:11px;font:inherit;font-weight:700;width:100%;margin:8px 0;cursor:pointer}
 </style>
 </head>
 <body><div class="w" style="padding-bottom:90px">
@@ -91,13 +93,14 @@ const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth
 let br=0,offers=[],isAdm=false,db=null,loaded=false;
 function tabs(){$("tabs").innerHTML=BR.map((b,i)=>`<button class="${i==br?"on":""}" data-i="${i}">فرع ${b}</button>`).join("");
 $("tabs").onclick=e=>{const i=e.target.dataset.i;if(i!=null){br=+i;tabs();render()}}}
-function list(){$("list").innerHTML=CAT.map(([n,r])=>`<div class="card"><b style="color:var(--ac)">${n}</b>${r.map(([a,p])=>`<div class="row"><span>${esc(a)}</span><span class="p">${esc(p)}</span></div>`).join("")}</div>`).join("")}
+const HC=["#4a1d7a","#6a2c91","#7b3fa0","#5a2a8a","#8a3b9c","#3f2a7a","#6d2f78"];
+function list(){$("list").innerHTML=CAT.map(([n,r],i)=>`<div class="card"><div class="ch" style="background:${HC[i%HC.length]}">${esc(n)}</div>${r.map(([a,p,f])=>`<div class="row"><span>${esc(a)}</span><span class="p">${f?'<small class="fm">يبدأ من</small> ':""}${esc(p)}</span></div>`).join("")}</div>`).join("")}
 const dl=d=>new Date(d+"T00:00:00").toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long"});
 const add=(d,n)=>{const x=new Date(d+"T00:00:00");x.setDate(x.getDate()+n);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
 function render(){
  const t=today(),mine=offers.filter(o=>o.branch===BR[br]),to=o=>o.to||o.date;
  const row=o=>{const named=o.title&&o.title!=="عرض اليوم",sv=(o.services||[]).map(esc).join(" + ");
-  return `<div class="orow"><div><b>${named?esc(o.title):sv}</b>${named?`<div class="mu">${sv}</div>`:""}${to(o)>o.date?`<div class="mu">من ${dl(o.date)} حتى ${dl(to(o))}</div>`:""}${isAdm?`<button class="x" data-del="${esc(o.id)}">حذف</button>`:""}</div><div class="big">${esc(o.price)} ج</div></div>`};
+  return `<div class="orow"><div><b>${named?esc(o.title):sv}</b>${named?`<div class="mu">${sv}</div>`:""}${to(o)>o.date?`<div class="mu">من ${dl(o.date)} حتى ${dl(to(o))}</div>`:""}${isAdm?`<button class="x" data-del="${esc(o.id)}">حذف</button>`:""}</div><div class="big">${o.from?'<small class="fm">يبدأ من</small> ':""}${esc(o.price)} ج</div></div>`};
  const sec=(h,arr)=>arr.length?`<div class="day"><div class="dh">${h}</div>${arr.map(row).join("")}</div>`:"";
  const grp=(arr,desc)=>{const k=[...new Set(arr.map(o=>o.date))].sort();if(desc)k.reverse();return k.map(d=>sec(dl(d),arr.filter(o=>o.date===d))).join("")};
  const cur=mine.filter(o=>o.date<=t&&to(o)>=t);
@@ -114,49 +117,56 @@ function editor(){
  function draw(){
   sh.innerHTML=`<div class="in"><div class="hd"><b>تعديل الأسعار والخدمات</b><button class="x" id="ec">إلغاء ✕</button></div>
   <p class="mu">غيّر الاسم أو السعر مباشرة، 🗑 لحذف خدمة، وقسم فاضي بيتشال تلقائي. السعر ممكن يبقى رقم أو مدى زي 500 – 700.</p>
-  ${W.map((c,ci)=>`<div class="card"><input class="cn" data-c="${ci}" value="${esc(c[0])}" style="font-weight:700">${c[1].map((v,si)=>`<div class="er"><input data-c="${ci}" data-s="${si}" data-k="0" value="${esc(v[0])}" placeholder="اسم الخدمة"><input class="pi" data-c="${ci}" data-s="${si}" data-k="1" value="${esc(v[1])}" placeholder="السعر"><button class="x" data-dc="${ci}" data-ds="${si}">🗑</button></div>`).join("")}<button class="a" data-add="${ci}">＋ خدمة</button></div>`).join("")}
+  ${W.map((c,ci)=>`<div class="card"><input class="cn" data-c="${ci}" value="${esc(c[0])}" style="font-weight:700">${c[1].map((v,si)=>`<div class="er"><input data-c="${ci}" data-s="${si}" data-k="0" value="${esc(v[0])}" placeholder="اسم الخدمة"><input class="pi" data-c="${ci}" data-s="${si}" data-k="1" value="${esc(v[1])}" placeholder="السعر"><label class="fr"><input type="checkbox" data-c="${ci}" data-s="${si}" data-k="2" ${v[2]?"checked":""}>من</label><button class="x" data-dc="${ci}" data-ds="${si}">🗑</button></div>`).join("")}<button class="a" data-add="${ci}">＋ خدمة</button></div>`).join("")}
   <button class="a" id="ac">＋ قسم جديد</button><button class="a wide" id="es">حفظ التعديلات</button><div class="mu" id="em"></div></div>`;
  }
- sh.oninput=e=>{const d=e.target.dataset;if(e.target.classList.contains("cn"))W[d.c][0]=e.target.value;else if(d.k!=null)W[d.c][1][d.s][+d.k]=e.target.value};
+ sh.oninput=e=>{const d=e.target.dataset;if(e.target.classList.contains("cn"))W[d.c][0]=e.target.value;else if(d.k!=null)W[d.c][1][d.s][+d.k]=d.k==="2"?e.target.checked:e.target.value};
  sh.onclick=async e=>{const t=e.target,d=t.dataset;
   if(t.id==="ec"){sh.remove();return}
   if(d.add!=null){W[d.add][1].push(["",""]);draw()}
   else if(d.dc!=null){W[d.dc][1].splice(d.ds,1);draw()}
   else if(t.id==="ac"){W.push(["قسم جديد",[["",""]]]);draw()}
-  else if(t.id==="es"){const out=W.map(c=>[c[0].trim(),c[1].filter(v=>v[0].trim()&&String(v[1]).trim()).map(v=>[v[0].trim(),/^\d+$/.test(String(v[1]).trim())?+v[1]:String(v[1]).trim()])]).filter(c=>c[0]&&c[1].length);
+  else if(t.id==="es"){const out=W.map(c=>[c[0].trim(),c[1].filter(v=>v[0].trim()&&String(v[1]).trim()).map(v=>{const r=[v[0].trim(),/^\d+$/.test(String(v[1]).trim())?+v[1]:String(v[1]).trim()];if(v[2])r.push(true);return r})]).filter(c=>c[0]&&c[1].length);
    try{await db.doc("catalog/main").set({json:JSON.stringify(out)});CAT=out;rebuild();list();sh.remove()}catch(x){$("em").textContent="تعذر الحفظ، حاول تاني"}}
  };
  draw();
 }
 function admin(){
  let PR={};const mk=()=>{PR={};CAT.forEach(c=>c[1].forEach(x=>PR[x[0]]=x[1]))};mk();
- let sel=[],F={p:"",b:"",d:today(),t:"",l:1};
+ let sel=[],dr=[],F={p:"",b:"",d:today(),t:"",l:1,f:false};
  const fab=document.createElement("button");fab.className="fab";fab.textContent="＋ عرض جديد";document.body.appendChild(fab);
  const sh=document.createElement("div");sh.className="sheet";sh.hidden=true;document.body.appendChild(sh);
- const keep=()=>{if($("fp"))F={p:$("fp").value,b:$("fb").value,d:$("fd").value,t:$("ft").value,l:$("fl").value}};
+ const keep=()=>{if($("fp"))F={p:$("fp").value,b:$("fb").value,d:$("fd").value,t:$("ft").value,l:$("fl").value,f:$("ff").checked}};
+ const pv=(p,f)=>(f?"يبدأ من ":"")+p+" ج";
  function draw(){keep();mk();if(!F.b)F.b=BR[br];
   const tot=sel.reduce((a,s)=>a+(typeof PR[s]==="number"?PR[s]:0),0);
-  sh.innerHTML=`<div class="in"><div class="hd"><b>عرض جديد</b><button class="x" id="cl">إغلاق ✕</button></div>
-  <label class="mu">1) اختار الخدمات (اكتب جزء من الاسم)</label>
+  sh.innerHTML=`<div class="in"><div class="hd"><b>عروض جديدة</b><button class="x" id="cl">إغلاق ✕</button></div>
+  ${dr.length?`<div class="card"><b style="color:var(--ac)">جاهزة للنشر (${dr.length})</b>${dr.map((o,i)=>`<div class="row"><span>${esc(o.title||o.services.join(" + "))}</span><span class="p">${esc(pv(o.price,o.f))} <button class="x" data-dd="${i}">✕</button></span></div>`).join("")}</div>`:""}
+  <label class="mu">1) اختار خدمات العرض (اكتب جزء من الاسم)</label>
   <input id="sq" placeholder="🔍 ابحث: باديكير، فرد، تنضيف…" autocomplete="off"><div id="sr"></div>
   <div>${sel.map((s,i)=>`<span class="chip" data-r="${i}">${esc(s)} ✕</span>`).join("")}</div>
   ${sel.length?`<div class="mu">مجموع الأسعار العادية: ${tot} ج</div>`:""}
   <label class="mu">2) سعر العرض بالجنيه</label><input id="fp" type="number" inputmode="numeric" placeholder="مثال: 600" value="${esc(F.p)}">
-  <label class="mu">3) الفرع والتاريخ</label>
+  <label class="ck"><input type="checkbox" id="ff" ${F.f?"checked":""}> السعر يبدأ من (مش ثابت)</label>
+  <input id="ft" placeholder="اسم العرض (اختياري)" value="${esc(F.t)}">
+  <button class="gh" id="fa">＋ ضيف العرض ده وكمّل عرض تاني</button>
+  <label class="mu">3) الفرع والتاريخ (لكل العروض دي)</label>
   <select id="fb">${BR.map(b=>`<option ${b===F.b?"selected":""}>${b}</option>`).join("")}<option value="all" ${F.b==="all"?"selected":""}>كل الفروع</option></select>
   <label class="mu">يبدأ من</label><input id="fd" type="date" value="${esc(F.d)}"><label class="mu">مدة العرض</label><select id="fl">${[[1,"يوم واحد"],[2,"يومين"],[3,"3 أيام"],[7,"أسبوع"]].map(([n,l])=>`<option value="${n}" ${+F.l===n?"selected":""}>${l}</option>`).join("")}</select>
-  <input id="ft" placeholder="اسم العرض (اختياري)" value="${esc(F.t)}">
-  <button class="a wide" id="fs">نشر العرض</button><div class="mu" id="fm"></div></div>`;
+  <button class="a wide" id="fs">نشر ${dr.length?"الكل":"العرض"}</button><div class="mu" id="fm"></div></div>`;
   $("cl").onclick=()=>sh.hidden=true;
   $("sq").oninput=e=>{const q=e.target.value.trim();$("sr").innerHTML=q?ALL.filter(x=>x.includes(q)&&!sel.includes(x)).slice(0,6).map(x=>`<button class="opt" data-a="${esc(x)}">${esc(x)} <span class="p">${esc(PR[x])}</span></button>`).join(""):""};
   $("sr").onclick=e=>{const b=e.target.closest("[data-a]");if(b){sel.push(b.dataset.a);draw();$("sq").focus()}};
   sh.querySelectorAll("[data-r]").forEach(c=>c.onclick=()=>{sel.splice(+c.dataset.r,1);draw()});
-  $("fs").onclick=async()=>{keep();
-   if(!sel.length||!F.p){$("fm").textContent="اختار خدمة واحدة على الأقل واكتب السعر";return}
-   const brs=F.b==="all"?BR:[F.b];
-   try{for(const b of brs){const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-    await db.doc("offers/"+id).set({branch:b,title:F.t.trim(),services:sel,price:F.p,date:F.d||today(),to:add(F.d||today(),(+F.l||1)-1),note:""})}
-    sel=[];F={p:"",b:"",d:today(),t:"",l:1};sh.hidden=true}catch(x){$("fm").textContent="تعذر الحفظ، حاول تاني"}};
+  sh.querySelectorAll("[data-dd]").forEach(c=>c.onclick=()=>{dr.splice(+c.dataset.dd,1);draw()});
+  $("fa").onclick=()=>{keep();if(!sel.length||!F.p){$("fm").textContent="اختار خدمة واحدة على الأقل واكتب السعر";return}
+   dr.push({services:[...sel],price:F.p,f:F.f,title:F.t.trim()});sel=[];$("fp").value="";$("ft").value="";$("ff").checked=false;draw()};
+  $("fs").onclick=async()=>{keep();const L=[...dr];if(sel.length&&F.p)L.push({services:[...sel],price:F.p,f:F.f,title:F.t.trim()});
+   if(!L.length){$("fm").textContent="اختار خدمة واحدة على الأقل واكتب السعر";return}
+   const brs=F.b==="all"?BR:[F.b],d0=F.d||today();
+   try{for(const o of L)for(const b of brs){const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    await db.doc("offers/"+id).set({branch:b,title:o.title,services:o.services,price:o.price,from:!!o.f,date:d0,to:add(d0,(+F.l||1)-1),note:""})}
+    sel=[];dr=[];F={p:"",b:"",d:today(),t:"",l:1,f:false};sh.hidden=true}catch(x){$("fm").textContent="تعذر الحفظ، حاول تاني"}};
  }
  fab.onclick=()=>{F.b=BR[br];draw();sh.hidden=false};
  const ef=document.createElement("button");ef.className="fab fab2";ef.textContent="✏️ تعديل الأسعار";document.body.appendChild(ef);ef.onclick=editor;
