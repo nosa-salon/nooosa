@@ -57,6 +57,12 @@ button.x{background:none;border:0;color:#c0392b;cursor:pointer;font:inherit}
 .ch{color:#fff;font-size:19px;margin:-6px -14px 4px;padding:11px 14px;border-radius:13px 13px 0 0}.ck{display:flex;align-items:center;gap:8px;margin:8px 0}.ck input{width:auto;margin:0}
 .gh{background:var(--card);color:var(--ac);border:2px solid var(--ac);border-radius:14px;padding:11px;font:inherit;font-weight:700;width:100%;margin:8px 0;cursor:pointer}
 .srow{display:flex;gap:8px;align-items:center}.srow input{flex:1}.srow button{white-space:nowrap;margin:4px 0}.chip.cu{background:#fff1d6;border-color:var(--gold);color:#8a5300}
+.of{padding:11px 0;border-top:1px dashed var(--gold)}.dh+.of{border-top:0}
+.ot{color:var(--ac);font-size:20px;font-weight:800}.oi{margin:4px 0}
+.ir{display:flex;justify-content:space-between;align-items:baseline;gap:10px;color:#111;font-size:17px;padding:3px 0}.ir>span:first-child::before{content:"• ";color:var(--gold)}.ir .p{font-size:24px}
+.tp{color:var(--ac);font-size:30px;font-weight:800;margin-top:4px}.ac{margin-top:4px}
+.seg{display:flex;gap:8px;margin:4px 0}.seg button{flex:1;padding:11px;border:2px solid var(--ac);background:var(--card);color:var(--ac);border-radius:12px;font:inherit;font-weight:700;cursor:pointer}.seg button.on{background:var(--ac);color:#fff}
+.it{display:flex;gap:6px;align-items:center}.it .in1{flex:1}.it .ip{width:92px;flex:none}.it input{margin:3px 0}
 </style>
 </head>
 <body><div class="w" style="padding-bottom:90px">
@@ -98,10 +104,14 @@ const HC=["#4a1d7a","#6a2c91","#7b3fa0","#5a2a8a","#8a3b9c","#3f2a7a","#6d2f78"]
 function list(){$("list").innerHTML=CAT.map(([n,r],i)=>`<div class="card"><div class="ch" style="background:${HC[i%HC.length]}">${esc(n)}</div>${r.map(([a,p,f])=>`<div class="row"><span>${esc(a)}</span><span class="p">${f?'<small class="fm">يبدأ من</small> ':""}${esc(p)}</span></div>`).join("")}</div>`).join("")}
 const dl=d=>new Date(d+"T00:00:00").toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long"});
 const add=(d,n)=>{const x=new Date(d+"T00:00:00");x.setDate(x.getDate()+n);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
+const norm=o=>({title:o.title&&o.title!=="عرض اليوم"?o.title:"",items:o.items||(o.services||[]).map(n=>({n,p:"",f:false})),mode:o.mode||"total",price:o.price,from:!!o.from});
 function render(){
  const t=today(),mine=offers.filter(o=>o.branch===BR[br]),to=o=>o.to||o.date;
- const row=o=>{const named=o.title&&o.title!=="عرض اليوم",sv=(o.services||[]).map(esc).join(" + ");
-  return `<div class="orow"><div><b>${named?esc(o.title):sv}</b>${named?`<div class="mu">${sv}</div>`:""}${to(o)>o.date?`<div class="mu">من ${dl(o.date)} حتى ${dl(to(o))}</div>`:""}${isAdm?`<button class="x" data-del="${esc(o.id)}">حذف</button>`:""}</div><div class="big">${o.from?'<small class="fm">يبدأ من</small> ':""}${esc(o.price)} ج</div></div>`};
+ const row=o=>{const n=norm(o),each=n.mode==="each",hp=v=>v!==""&&v!=null;
+  return `<div class="of">${n.title?`<div class="ot">${esc(n.title)}</div>`:""}${to(o)>o.date?`<div class="mu">من ${dl(o.date)} حتى ${dl(to(o))}</div>`:""}
+  <div class="oi">${n.items.map(i=>`<div class="ir"><span>${esc(i.n)}</span>${each&&hp(i.p)?`<span class="p">${i.f?'<small class="fm">يبدأ من</small> ':""}${esc(i.p)} ج</span>`:""}</div>`).join("")}</div>
+  ${!each&&hp(n.price)?`<div class="tp">${n.from?'<small class="fm">يبدأ من</small> ':""}${esc(n.price)} ج</div>`:""}
+  ${isAdm?`<div class="ac"><button class="x" data-ed="${esc(o.id)}">✏️ تعديل</button> <button class="x" data-del="${esc(o.id)}">🗑 حذف</button></div>`:""}</div>`};
  const sec=(h,arr)=>arr.length?`<div class="day"><div class="dh">${h}</div>${arr.map(row).join("")}</div>`:"";
  const grp=(arr,desc)=>{const k=[...new Set(arr.map(o=>o.date))].sort();if(desc)k.reverse();return k.map(d=>sec(dl(d),arr.filter(o=>o.date===d))).join("")};
  const cur=mine.filter(o=>o.date<=t&&to(o)>=t);
@@ -111,7 +121,7 @@ function render(){
   if(old.length)h+=`<h2>عروض سابقة</h2>`+grp(old,1).split('<div class="day">').slice(0,6).join('<div class="day">')}
  $("offers").innerHTML=h;
 }
-$("offers").onclick=async e=>{const id=e.target.dataset.del;if(id&&confirm&&db){try{await db.doc("offers/"+id).delete()}catch(x){alert&&0}}};
+$("offers").onclick=async e=>{const d=e.target.dataset;if(d.ed&&window.openEdit)window.openEdit(d.ed);else if(d.del&&db&&confirm("حذف العرض؟")){try{await db.doc("offers/"+d.del).delete()}catch(x){}}};
 function editor(){
  let W=JSON.parse(JSON.stringify(CAT));
  const sh=document.createElement("div");sh.className="sheet";document.body.appendChild(sh);
@@ -134,44 +144,57 @@ function editor(){
 }
 function admin(){
  let PR={};const mk=()=>{PR={};CAT.forEach(c=>c[1].forEach(x=>PR[x[0]]=x[1]))};mk();
- let sel=[],dr=[],F={p:"",b:"",d:today(),t:"",l:1,f:false};
+ const blank=()=>({title:"",items:[],mode:"total",price:"",f:false}),F0=()=>({b:BR[br],d:today(),l:1});
+ let cur=blank(),F=F0(),dr=[],edId=null;
  const fab=document.createElement("button");fab.className="fab";fab.textContent="＋ عرض جديد";document.body.appendChild(fab);
  const sh=document.createElement("div");sh.className="sheet";sh.hidden=true;document.body.appendChild(sh);
- const keep=()=>{if($("fp"))F={p:$("fp").value,b:$("fb").value,d:$("fd").value,t:$("ft").value,l:$("fl").value,f:$("ff").checked}};
  const pv=(p,f)=>(f?"يبدأ من ":"")+p+" ج";
- function draw(){keep();mk();if(!F.b)F.b=BR[br];
-  const tot=sel.reduce((a,s)=>a+(typeof PR[s]==="number"?PR[s]:0),0);
-  sh.innerHTML=`<div class="in"><div class="hd"><b>عروض جديدة</b><button class="x" id="cl">إغلاق ✕</button></div>
-  ${dr.length?`<div class="card"><b style="color:var(--ac)">جاهزة للنشر (${dr.length})</b>${dr.map((o,i)=>`<div class="row"><span>${esc(o.title||o.services.join(" + "))}</span><span class="p">${esc(pv(o.price,o.f))} <button class="x" data-dd="${i}">✕</button></span></div>`).join("")}</div>`:""}
-  <label class="mu">1) بنود العرض: ابحث واختار من الخدمات، أو اكتب أي بند جديد (زي: مجموعة هدية) واضغط ＋ إضافة</label>
-  <div class="srow"><input id="sq" placeholder="🔍 ابحث أو اكتب بند جديد…" autocomplete="off"><button class="a" id="sa" type="button">＋ إضافة</button></div><div id="sr"></div>
-  <div>${sel.map((s,i)=>`<span class="chip${ALL.includes(s)?"":" cu"}" data-r="${i}">${esc(s)} ✕</span>`).join("")}</div>
-  ${sel.length?`<div class="mu">مجموع الأسعار العادية: ${tot} ج</div>`:""}
-  <label class="mu">2) سعر العرض بالجنيه</label><input id="fp" type="number" inputmode="numeric" placeholder="مثال: 600" value="${esc(F.p)}">
-  <label class="ck"><input type="checkbox" id="ff" ${F.f?"checked":""}> السعر يبدأ من (مش ثابت)</label>
-  <input id="ft" placeholder="اسم العرض (اختياري)" value="${esc(F.t)}">
-  <button class="gh" id="fa">＋ ضيف العرض ده وكمّل عرض تاني</button>
-  <label class="mu">3) الفرع والتاريخ (لكل العروض دي)</label>
-  <select id="fb">${BR.map(b=>`<option ${b===F.b?"selected":""}>${b}</option>`).join("")}<option value="all" ${F.b==="all"?"selected":""}>كل الفروع</option></select>
-  <label class="mu">يبدأ من</label><input id="fd" type="date" value="${esc(F.d)}"><label class="mu">مدة العرض</label><select id="fl">${[[1,"يوم واحد"],[2,"يومين"],[3,"3 أيام"],[7,"أسبوع"]].map(([n,l])=>`<option value="${n}" ${+F.l===n?"selected":""}>${l}</option>`).join("")}</select>
-  <button class="a wide" id="fs">نشر ${dr.length?"الكل":"العرض"}</button><div class="mu" id="fm"></div></div>`;
-  $("cl").onclick=()=>sh.hidden=true;
-  $("sq").oninput=e=>{const q=e.target.value.trim();$("sr").innerHTML=q?ALL.filter(x=>x.includes(q)&&!sel.includes(x)).slice(0,6).map(x=>`<button class="opt" data-a="${esc(x)}">${esc(x)} <span class="p">${esc(PR[x])}</span></button>`).join(""):""};
-  $("sr").onclick=e=>{const b=e.target.closest("[data-a]");if(b){sel.push(b.dataset.a);draw();$("sq").focus()}};
-  const addC=()=>{const q=$("sq").value.trim();if(!q)return;if(!sel.includes(q))sel.push(q);draw();$("sq").focus()};
+ const rd=()=>{if(!$("ft"))return;cur.title=$("ft").value;if($("fp"))cur.price=$("fp").value;if($("ff"))cur.f=$("ff").checked;
+  sh.querySelectorAll(".it").forEach((r,i)=>{const t=cur.items[i];if(!t)return;t.n=r.querySelector(".in1").value;const p=r.querySelector(".ip");if(p){t.p=p.value;t.f=r.querySelector(".if").checked}});
+  F={b:$("fb").value,d:$("fd").value,l:$("fl").value}};
+ const mk2=o=>{const e=o.mode==="each";return{title:o.title.trim(),mode:o.mode,items:o.items.map(x=>({n:x.n.trim(),p:e?String(x.p??"").trim():"",f:e&&!!x.f})).filter(x=>x.n),price:e?"":String(o.price).trim(),from:!e&&!!o.f}};
+ const ok=o=>{const m=mk2(o);return m.items.length>0&&(m.mode==="each"||m.price!=="")};
+ const dc=(m,b,d0,n)=>({branch:b,title:m.title,items:m.items,mode:m.mode,price:m.price,from:m.from,services:m.items.map(x=>x.n),date:d0,to:add(d0,n-1),note:""});
+ function draw(){mk();const each=cur.mode==="each";
+  const du=[[1,"يوم واحد"],[2,"يومين"],[3,"3 أيام"],[7,"أسبوع"]];if(!du.some(x=>x[0]===+F.l))du.push([+F.l,F.l+" أيام"]);
+  sh.innerHTML=`<div class="in"><div class="hd"><b>${edId?"تعديل العرض":"عرض جديد"}</b><button class="x" id="cl">إغلاق ✕</button></div>
+  ${dr.length?`<div class="card"><b style="color:var(--ac)">جاهزة للنشر (${dr.length})</b>${dr.map((o,i)=>`<div class="row"><span>${esc(o.title||o.items.map(x=>x.n).join(" + "))}</span><span>${o.mode==="each"?"":`<span class="p">${esc(pv(o.price,o.from))}</span>`} <button class="x" data-dd="${i}">✕</button></span></div>`).join("")}</div>`:""}
+  <label class="mu">1) اسم العرض</label><input id="ft" placeholder="مثال: باكدج 999" value="${esc(cur.title)}">
+  <label class="mu">2) البنود: ابحث في الخدمات أو اكتب بند جديد</label>
+  <div class="srow"><input id="sq" placeholder="🔍 ابحث أو اكتب بند…" autocomplete="off"><button class="a" id="sa" type="button">＋ إضافة</button></div><div id="sr"></div>
+  <div>${cur.items.map((it,i)=>`<div class="it"><input class="in1" value="${esc(it.n)}">${each?`<input class="ip" type="number" inputmode="numeric" placeholder="السعر" value="${esc(it.p??"")}"><label class="fr"><input class="if" type="checkbox" ${it.f?"checked":""}>من</label>`:""}<button class="x" data-ri="${i}">✕</button></div>`).join("")}</div>
+  <label class="mu">3) التسعير</label>
+  <div class="seg"><button type="button" class="${each?"":"on"}" data-m="total">سعر واحد للعرض كله</button><button type="button" class="${each?"on":""}" data-m="each">سعر لكل بند</button></div>
+  ${each?"":`<input id="fp" type="number" inputmode="numeric" placeholder="سعر العرض بالجنيه" value="${esc(cur.price)}"><label class="ck"><input type="checkbox" id="ff" ${cur.f?"checked":""}> السعر يبدأ من (مش ثابت)</label>`}
+  ${edId?"":`<button class="gh" id="fa">＋ ضيف العرض ده وكمّل عرض تاني</button>`}
+  <label class="mu">4) الفرع والتاريخ</label>
+  <select id="fb">${BR.map(b=>`<option ${b===F.b?"selected":""}>${b}</option>`).join("")}${edId?"":`<option value="all" ${F.b==="all"?"selected":""}>كل الفروع</option>`}</select>
+  <label class="mu">يبدأ من</label><input id="fd" type="date" value="${esc(F.d)}"><label class="mu">مدة العرض</label><select id="fl">${du.map(([n,l])=>`<option value="${n}" ${+F.l===n?"selected":""}>${l}</option>`).join("")}</select>
+  <button class="a wide" id="fs">${edId?"حفظ التعديل":dr.length?"نشر الكل":"نشر العرض"}</button><div class="mu" id="fm"></div></div>`;
+  $("cl").onclick=()=>{rd();if(edId){edId=null;cur=blank();F=F0()}sh.hidden=true};
+  $("sq").oninput=e=>{const q=e.target.value.trim();$("sr").innerHTML=q?ALL.filter(x=>x.includes(q)).slice(0,6).map(x=>`<button class="opt" data-a="${esc(x)}">${esc(x)} <span class="p">${esc(PR[x])}</span></button>`).join(""):""};
+  const add1=n=>{rd();cur.items.push({n,p:"",f:false});draw();$("sq").focus()};
+  $("sr").onclick=e=>{const b=e.target.closest("[data-a]");if(b)add1(b.dataset.a)};
+  const addC=()=>{const q=$("sq").value.trim();if(q)add1(q)};
   $("sa").onclick=addC;$("sq").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();addC()}};
-  sh.querySelectorAll("[data-r]").forEach(c=>c.onclick=()=>{sel.splice(+c.dataset.r,1);draw()});
-  sh.querySelectorAll("[data-dd]").forEach(c=>c.onclick=()=>{dr.splice(+c.dataset.dd,1);draw()});
-  $("fa").onclick=()=>{keep();if(!sel.length||!F.p){$("fm").textContent="اختار خدمة واحدة على الأقل واكتب السعر";return}
-   dr.push({services:[...sel],price:F.p,f:F.f,title:F.t.trim()});sel=[];$("fp").value="";$("ft").value="";$("ff").checked=false;draw()};
-  $("fs").onclick=async()=>{keep();const L=[...dr];if(sel.length&&F.p)L.push({services:[...sel],price:F.p,f:F.f,title:F.t.trim()});
-   if(!L.length){$("fm").textContent="اختار خدمة واحدة على الأقل واكتب السعر";return}
-   const brs=F.b==="all"?BR:[F.b],d0=F.d||today();
-   try{for(const o of L)for(const b of brs){const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-    await db.doc("offers/"+id).set({branch:b,title:o.title,services:o.services,price:o.price,from:!!o.f,date:d0,to:add(d0,(+F.l||1)-1),note:""})}
-    sel=[];dr=[];F={p:"",b:"",d:today(),t:"",l:1,f:false};sh.hidden=true}catch(x){$("fm").textContent="تعذر الحفظ، حاول تاني"}};
+  sh.querySelectorAll("[data-ri]").forEach(c=>c.onclick=()=>{rd();cur.items.splice(+c.dataset.ri,1);draw()});
+  sh.querySelectorAll("[data-m]").forEach(c=>c.onclick=()=>{rd();cur.mode=c.dataset.m;draw()});
+  sh.querySelectorAll("[data-dd]").forEach(c=>c.onclick=()=>{rd();dr.splice(+c.dataset.dd,1);draw()});
+  if($("fa"))$("fa").onclick=()=>{rd();if(!ok(cur)){$("fm").textContent="اكتب بند واحد على الأقل، وسعر العرض لو التسعير واحد";return}
+   dr.push(mk2(cur));cur={...blank(),mode:cur.mode};draw()};
+  $("fs").onclick=async()=>{rd();const d0=F.d||today(),n=+F.l||1;
+   try{if(edId){if(!ok(cur)){$("fm").textContent="اكتب بند واحد على الأقل، وسعر العرض لو التسعير واحد";return}
+     await db.doc("offers/"+edId).set(dc(mk2(cur),F.b,d0,n));edId=null;cur=blank();F=F0();sh.hidden=true;return}
+    const L=[...dr];if(ok(cur))L.push(mk2(cur));
+    if(!L.length){$("fm").textContent="اكتب بند واحد على الأقل، وسعر العرض لو التسعير واحد";return}
+    const brs=F.b==="all"?BR:[F.b];
+    for(const o of L)for(const b of brs){const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);await db.doc("offers/"+id).set(dc(o,b,d0,n))}
+    dr=[];cur=blank();F=F0();sh.hidden=true}catch(x){$("fm").textContent="تعذر الحفظ، حاول تاني"}};
  }
- fab.onclick=()=>{F.b=BR[br];draw();sh.hidden=false};
+ window.openEdit=id=>{const o=offers.find(x=>x.id===id);if(!o)return;const m=norm(o);
+  edId=id;cur={title:m.title,items:m.items.map(i=>({n:i.n,p:i.p??"",f:!!i.f})),mode:m.mode,price:m.price??"",f:m.from};
+  const dd=Math.round((new Date((o.to||o.date)+"T00:00:00")-new Date(o.date+"T00:00:00"))/864e5)+1;F={b:o.branch,d:o.date,l:dd};draw();sh.hidden=false};
+ fab.onclick=()=>{if(edId){edId=null;cur=blank()}F.b=BR[br];draw();sh.hidden=false};
  const ef=document.createElement("button");ef.className="fab fab2";ef.textContent="✏️ تعديل الأسعار";document.body.appendChild(ef);ef.onclick=editor;
 }
 tabs();list();render();
