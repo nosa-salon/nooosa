@@ -63,6 +63,10 @@ button.x{background:none;border:0;color:#c0392b;cursor:pointer;font:inherit}
 .tp{color:var(--ac);font-size:30px;font-weight:800;margin-top:4px}.ac{margin-top:4px}
 .seg{display:flex;gap:8px;margin:4px 0}.seg button{flex:1;padding:11px;border:2px solid var(--ac);background:var(--card);color:var(--ac);border-radius:12px;font:inherit;font-weight:700;cursor:pointer}.seg button.on{background:var(--ac);color:#fff}
 .it{display:flex;gap:6px;align-items:center}.it .in1{flex:1}.it .ip{width:92px;flex:none}.it input{margin:3px 0}
+.day{background:linear-gradient(180deg,#fff4c9,#ffe9a8);border:2px solid #c9a55b;box-shadow:0 3px 12px #c9a55b66;padding:0 14px 6px;overflow:hidden}
+.day .dh{background:#c9a55b;color:#2a1a3a;font-size:17px;font-weight:800;margin:0 -14px 6px;padding:9px 14px}
+.day .of{border-top:1px dashed #b8913f}.day .dh+.of{border-top:0}
+.oh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.bd{background:#fff;border:1px solid #c9a55b;color:#6b4a00;border-radius:20px;padding:2px 11px;font-size:14px;white-space:nowrap}
 </style>
 </head>
 <body><div class="w" style="padding-bottom:90px">
@@ -104,14 +108,18 @@ const HC=["#4a1d7a","#6a2c91","#7b3fa0","#5a2a8a","#8a3b9c","#3f2a7a","#6d2f78"]
 function list(){$("list").innerHTML=CAT.map(([n,r],i)=>`<div class="card"><div class="ch" style="background:${HC[i%HC.length]}">${esc(n)}</div>${r.map(([a,p,f])=>`<div class="row"><span>${esc(a)}</span><span class="p">${f?'<small class="fm">يبدأ من</small> ':""}${esc(p)}</span></div>`).join("")}</div>`).join("")}
 const dl=d=>new Date(d+"T00:00:00").toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long"});
 const add=(d,n)=>{const x=new Date(d+"T00:00:00");x.setDate(x.getDate()+n);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
+const dd=(a,b)=>Math.round((new Date(b+"T00:00:00")-new Date(a+"T00:00:00"))/864e5);
+const bd=(o,t)=>{const e0=o.to||o.date,n=dd(o.date,e0)+1,lb=n===1?"يوم واحد":n===2?"يومين":n+(n<=10?" أيام":" يوم");let e;
+ if(o.date>t)e="يبدأ "+dl(o.date);else if(e0<t)e="انتهى";else{const r=dd(t,e0);e=r===0?"ينتهي النهاردة":r===1?"ينتهي بكرة":"ينتهي "+dl(e0)}
+ return "⏳ "+lb+"، "+e};
 const norm=o=>({title:o.title&&o.title!=="عرض اليوم"?o.title:"",items:o.items||(o.services||[]).map(n=>({n,p:"",f:false})),mode:o.mode||"total",price:o.price,from:!!o.from});
 function render(){
  const t=today(),mine=offers.filter(o=>o.branch===BR[br]),to=o=>o.to||o.date;
  const row=o=>{const n=norm(o),each=n.mode==="each",hp=v=>v!==""&&v!=null;
-  return `<div class="of">${n.title?`<div class="ot">${esc(n.title)}</div>`:""}${to(o)>o.date?`<div class="mu">من ${dl(o.date)} حتى ${dl(to(o))}</div>`:""}
+  return `<div class="of"><div class="oh">${n.title?`<div class="ot">${esc(n.title)}</div>`:""}<span class="bd">${bd(o,t)}</span></div>
   <div class="oi">${n.items.map(i=>`<div class="ir"><span>${esc(i.n)}</span>${each&&hp(i.p)?`<span class="p">${i.f?'<small class="fm">يبدأ من</small> ':""}${esc(i.p)} ج</span>`:""}</div>`).join("")}</div>
   ${!each&&hp(n.price)?`<div class="tp">${n.from?'<small class="fm">يبدأ من</small> ':""}${esc(n.price)} ج</div>`:""}
-  ${isAdm?`<div class="ac"><button class="x" data-ed="${esc(o.id)}">✏️ تعديل</button> <button class="x" data-del="${esc(o.id)}">🗑 حذف</button></div>`:""}</div>`};
+  ${isAdm?`<div class="ac"><button class="x" data-ed="${esc(o.id)}">✏️ تعديل</button> <button class="x" data-ext="${esc(o.id)}">＋ يوم</button> <button class="x" data-cp="${esc(o.id)}">📋 نسخ لفرع تاني</button> <button class="x" data-del="${esc(o.id)}">🗑 حذف</button></div>`:""}</div>`};
  const sec=(h,arr)=>arr.length?`<div class="day"><div class="dh">${h}</div>${arr.map(row).join("")}</div>`:"";
  const grp=(arr,desc)=>{const k=[...new Set(arr.map(o=>o.date))].sort();if(desc)k.reverse();return k.map(d=>sec(dl(d),arr.filter(o=>o.date===d))).join("")};
  const cur=mine.filter(o=>o.date<=t&&to(o)>=t);
@@ -121,7 +129,7 @@ function render(){
   if(old.length)h+=`<h2>عروض سابقة</h2>`+grp(old,1).split('<div class="day">').slice(0,6).join('<div class="day">')}
  $("offers").innerHTML=h;
 }
-$("offers").onclick=async e=>{const d=e.target.dataset;if(d.ed&&window.openEdit)window.openEdit(d.ed);else if(d.del&&db&&confirm("حذف العرض؟")){try{await db.doc("offers/"+d.del).delete()}catch(x){}}};
+$("offers").onclick=async e=>{const d=e.target.dataset;if(d.ed&&window.openEdit)window.openEdit(d.ed);else if(d.cp&&window.openCopy)window.openCopy(d.cp);else if(d.ext&&db){const o=offers.find(x=>x.id===d.ext);if(o){const{id,...r}=o;try{await db.doc("offers/"+id).set({...r,to:add(o.to||o.date,1)})}catch(x){}}}else if(d.del&&db&&confirm("حذف العرض؟")){try{await db.doc("offers/"+d.del).delete()}catch(x){}}};
 function editor(){
  let W=JSON.parse(JSON.stringify(CAT));
  const sh=document.createElement("div");sh.className="sheet";document.body.appendChild(sh);
@@ -145,7 +153,7 @@ function editor(){
 function admin(){
  let PR={};const mk=()=>{PR={};CAT.forEach(c=>c[1].forEach(x=>PR[x[0]]=x[1]))};mk();
  const blank=()=>({title:"",items:[],mode:"total",price:"",f:false}),F0=()=>({b:BR[br],d:today(),l:1});
- let cur=blank(),F=F0(),dr=[],edId=null;
+ let cur=blank(),F=F0(),dr=[],edId=null,cpSrc=null;
  const fab=document.createElement("button");fab.className="fab";fab.textContent="＋ عرض جديد";document.body.appendChild(fab);
  const sh=document.createElement("div");sh.className="sheet";sh.hidden=true;document.body.appendChild(sh);
  const pv=(p,f)=>(f?"يبدأ من ":"")+p+" ج";
@@ -156,8 +164,8 @@ function admin(){
  const ok=o=>{const m=mk2(o);return m.items.length>0&&(m.mode==="each"||m.price!=="")};
  const dc=(m,b,d0,n)=>({branch:b,title:m.title,items:m.items,mode:m.mode,price:m.price,from:m.from,services:m.items.map(x=>x.n),date:d0,to:add(d0,n-1),note:""});
  function draw(){mk();const each=cur.mode==="each";
-  const du=[[1,"يوم واحد"],[2,"يومين"],[3,"3 أيام"],[7,"أسبوع"]];if(!du.some(x=>x[0]===+F.l))du.push([+F.l,F.l+" أيام"]);
-  sh.innerHTML=`<div class="in"><div class="hd"><b>${edId?"تعديل العرض":"عرض جديد"}</b><button class="x" id="cl">إغلاق ✕</button></div>
+  const du=[[1,"يوم واحد"],[2,"يومين"],[3,"3 أيام"],[4,"4 أيام"],[5,"5 أيام"],[6,"6 أيام"],[7,"أسبوع"],[10,"10 أيام"],[14,"أسبوعين"],[30,"شهر"]];if(!du.some(x=>x[0]===+F.l))du.push([+F.l,F.l+" يوم"]);du.sort((a,b)=>a[0]-b[0]);
+  sh.innerHTML=`<div class="in"><div class="hd"><b>${edId?"تعديل العرض":cpSrc?"نسخ عرض لفرع تاني":"عرض جديد"}</b><button class="x" id="cl">إغلاق ✕</button></div>
   ${dr.length?`<div class="card"><b style="color:var(--ac)">جاهزة للنشر (${dr.length})</b>${dr.map((o,i)=>`<div class="row"><span>${esc(o.title||o.items.map(x=>x.n).join(" + "))}</span><span>${o.mode==="each"?"":`<span class="p">${esc(pv(o.price,o.from))}</span>`} <button class="x" data-dd="${i}">✕</button></span></div>`).join("")}</div>`:""}
   <label class="mu">1) اسم العرض</label><input id="ft" placeholder="مثال: باكدج 999" value="${esc(cur.title)}">
   <label class="mu">2) البنود: ابحث في الخدمات أو اكتب بند جديد</label>
@@ -168,10 +176,10 @@ function admin(){
   ${each?"":`<input id="fp" type="number" inputmode="numeric" placeholder="سعر العرض بالجنيه" value="${esc(cur.price)}"><label class="ck"><input type="checkbox" id="ff" ${cur.f?"checked":""}> السعر يبدأ من (مش ثابت)</label>`}
   ${edId?"":`<button class="gh" id="fa">＋ ضيف العرض ده وكمّل عرض تاني</button>`}
   <label class="mu">4) الفرع والتاريخ</label>
-  <select id="fb">${BR.map(b=>`<option ${b===F.b?"selected":""}>${b}</option>`).join("")}${edId?"":`<option value="all" ${F.b==="all"?"selected":""}>كل الفروع</option>`}</select>
+  <select id="fb">${BR.map(b=>`<option ${b===F.b?"selected":""}>${b}</option>`).join("")}${edId?"":`<option value="all" ${F.b==="all"?"selected":""}>كل الفروع</option>`}${cpSrc&&!edId?`<option value="others" ${F.b==="others"?"selected":""}>باقي الفروع (غير ${cpSrc})</option>`:""}</select>
   <label class="mu">يبدأ من</label><input id="fd" type="date" value="${esc(F.d)}"><label class="mu">مدة العرض</label><select id="fl">${du.map(([n,l])=>`<option value="${n}" ${+F.l===n?"selected":""}>${l}</option>`).join("")}</select>
   <button class="a wide" id="fs">${edId?"حفظ التعديل":dr.length?"نشر الكل":"نشر العرض"}</button><div class="mu" id="fm"></div></div>`;
-  $("cl").onclick=()=>{rd();if(edId){edId=null;cur=blank();F=F0()}sh.hidden=true};
+  $("cl").onclick=()=>{rd();if(edId||cpSrc){edId=null;cpSrc=null;cur=blank();F=F0()}sh.hidden=true};
   $("sq").oninput=e=>{const q=e.target.value.trim();$("sr").innerHTML=q?ALL.filter(x=>x.includes(q)).slice(0,6).map(x=>`<button class="opt" data-a="${esc(x)}">${esc(x)} <span class="p">${esc(PR[x])}</span></button>`).join(""):""};
   const add1=n=>{rd();cur.items.push({n,p:"",f:false});draw();$("sq").focus()};
   $("sr").onclick=e=>{const b=e.target.closest("[data-a]");if(b)add1(b.dataset.a)};
@@ -187,14 +195,17 @@ function admin(){
      await db.doc("offers/"+edId).set(dc(mk2(cur),F.b,d0,n));edId=null;cur=blank();F=F0();sh.hidden=true;return}
     const L=[...dr];if(ok(cur))L.push(mk2(cur));
     if(!L.length){$("fm").textContent="اكتب بند واحد على الأقل، وسعر العرض لو التسعير واحد";return}
-    const brs=F.b==="all"?BR:[F.b];
+    const brs=F.b==="all"?BR:F.b==="others"?BR.filter(b=>b!==cpSrc):[F.b];
     for(const o of L)for(const b of brs){const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);await db.doc("offers/"+id).set(dc(o,b,d0,n))}
-    dr=[];cur=blank();F=F0();sh.hidden=true}catch(x){$("fm").textContent="تعذر الحفظ، حاول تاني"}};
+    dr=[];cur=blank();F=F0();cpSrc=null;sh.hidden=true}catch(x){$("fm").textContent="تعذر الحفظ، حاول تاني"}};
  }
  window.openEdit=id=>{const o=offers.find(x=>x.id===id);if(!o)return;const m=norm(o);
-  edId=id;cur={title:m.title,items:m.items.map(i=>({n:i.n,p:i.p??"",f:!!i.f})),mode:m.mode,price:m.price??"",f:m.from};
+  edId=id;cpSrc=null;cur={title:m.title,items:m.items.map(i=>({n:i.n,p:i.p??"",f:!!i.f})),mode:m.mode,price:m.price??"",f:m.from};
   const dd=Math.round((new Date((o.to||o.date)+"T00:00:00")-new Date(o.date+"T00:00:00"))/864e5)+1;F={b:o.branch,d:o.date,l:dd};draw();sh.hidden=false};
- fab.onclick=()=>{if(edId){edId=null;cur=blank()}F.b=BR[br];draw();sh.hidden=false};
+ window.openCopy=id=>{const o=offers.find(x=>x.id===id);if(!o)return;const m=norm(o);
+  edId=null;cpSrc=o.branch;cur={title:m.title,items:m.items.map(i=>({n:i.n,p:i.p??"",f:!!i.f})),mode:m.mode,price:m.price??"",f:m.from};
+  F={b:BR.find(b=>b!==o.branch),d:(o.to||o.date)>=today()?o.date:today(),l:dd(o.date,o.to||o.date)+1};draw();sh.hidden=false};
+ fab.onclick=()=>{if(edId||cpSrc){edId=null;cpSrc=null;cur=blank()}F.b=BR[br];draw();sh.hidden=false};
  const ef=document.createElement("button");ef.className="fab fab2";ef.textContent="✏️ تعديل الأسعار";document.body.appendChild(ef);ef.onclick=editor;
 }
 tabs();list();render();
