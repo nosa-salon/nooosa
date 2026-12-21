@@ -56,6 +56,7 @@ button.x{background:none;border:0;color:#c0392b;cursor:pointer;font:inherit}
 @font-face{font-family:Hamdy;src:url(hamdy.ttf) format("truetype");font-weight:100 900;font-display:swap}
 .ch{color:#fff;font-size:19px;margin:-6px -14px 4px;padding:11px 14px;border-radius:13px 13px 0 0}.ck{display:flex;align-items:center;gap:8px;margin:8px 0}.ck input{width:auto;margin:0}
 .gh{background:var(--card);color:var(--ac);border:2px solid var(--ac);border-radius:14px;padding:11px;font:inherit;font-weight:700;width:100%;margin:8px 0;cursor:pointer}
+.srow{display:flex;gap:8px;align-items:center}.srow input{flex:1}.srow button{white-space:nowrap;margin:4px 0}.chip.cu{background:#fff1d6;border-color:var(--gold);color:#8a5300}
 </style>
 </head>
 <body><div class="w" style="padding-bottom:90px">
@@ -142,9 +143,9 @@ function admin(){
   const tot=sel.reduce((a,s)=>a+(typeof PR[s]==="number"?PR[s]:0),0);
   sh.innerHTML=`<div class="in"><div class="hd"><b>عروض جديدة</b><button class="x" id="cl">إغلاق ✕</button></div>
   ${dr.length?`<div class="card"><b style="color:var(--ac)">جاهزة للنشر (${dr.length})</b>${dr.map((o,i)=>`<div class="row"><span>${esc(o.title||o.services.join(" + "))}</span><span class="p">${esc(pv(o.price,o.f))} <button class="x" data-dd="${i}">✕</button></span></div>`).join("")}</div>`:""}
-  <label class="mu">1) اختار خدمات العرض (اكتب جزء من الاسم)</label>
-  <input id="sq" placeholder="🔍 ابحث: باديكير، فرد، تنضيف…" autocomplete="off"><div id="sr"></div>
-  <div>${sel.map((s,i)=>`<span class="chip" data-r="${i}">${esc(s)} ✕</span>`).join("")}</div>
+  <label class="mu">1) بنود العرض: ابحث واختار من الخدمات، أو اكتب أي بند جديد (زي: مجموعة هدية) واضغط ＋ إضافة</label>
+  <div class="srow"><input id="sq" placeholder="🔍 ابحث أو اكتب بند جديد…" autocomplete="off"><button class="a" id="sa" type="button">＋ إضافة</button></div><div id="sr"></div>
+  <div>${sel.map((s,i)=>`<span class="chip${ALL.includes(s)?"":" cu"}" data-r="${i}">${esc(s)} ✕</span>`).join("")}</div>
   ${sel.length?`<div class="mu">مجموع الأسعار العادية: ${tot} ج</div>`:""}
   <label class="mu">2) سعر العرض بالجنيه</label><input id="fp" type="number" inputmode="numeric" placeholder="مثال: 600" value="${esc(F.p)}">
   <label class="ck"><input type="checkbox" id="ff" ${F.f?"checked":""}> السعر يبدأ من (مش ثابت)</label>
@@ -157,6 +158,8 @@ function admin(){
   $("cl").onclick=()=>sh.hidden=true;
   $("sq").oninput=e=>{const q=e.target.value.trim();$("sr").innerHTML=q?ALL.filter(x=>x.includes(q)&&!sel.includes(x)).slice(0,6).map(x=>`<button class="opt" data-a="${esc(x)}">${esc(x)} <span class="p">${esc(PR[x])}</span></button>`).join(""):""};
   $("sr").onclick=e=>{const b=e.target.closest("[data-a]");if(b){sel.push(b.dataset.a);draw();$("sq").focus()}};
+  const addC=()=>{const q=$("sq").value.trim();if(!q)return;if(!sel.includes(q))sel.push(q);draw();$("sq").focus()};
+  $("sa").onclick=addC;$("sq").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();addC()}};
   sh.querySelectorAll("[data-r]").forEach(c=>c.onclick=()=>{sel.splice(+c.dataset.r,1);draw()});
   sh.querySelectorAll("[data-dd]").forEach(c=>c.onclick=()=>{dr.splice(+c.dataset.dd,1);draw()});
   $("fa").onclick=()=>{keep();if(!sel.length||!F.p){$("fm").textContent="اختار خدمة واحدة على الأقل واكتب السعر";return}
