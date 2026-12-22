@@ -124,12 +124,13 @@ function render(){
  const grp=(arr,desc)=>{const k=[...new Set(arr.map(o=>o.date))].sort();if(desc)k.reverse();return k.map(d=>sec(dl(d),arr.filter(o=>o.date===d))).join("")};
  const cur=mine.filter(o=>o.date<=t&&to(o)>=t);
  let h=cur.length?sec("📅 "+dl(t)+" (النهاردة)",cur):`<p class="mu">${loaded?"لا توجد عروض اليوم في هذا الفرع.":"جاري التحميل…"}</p>`;
+ if(isAdm&&cur.length)h+=`<button class="gh" data-sh="1">📤 مشاركة عروض الفرع كصورة (واتساب)</button>`;
  if(isAdm){const fut=mine.filter(o=>o.date>t),old=mine.filter(o=>to(o)<t);
   if(fut.length)h+=`<h2>عروض قادمة</h2>`+grp(fut);
   if(old.length)h+=`<h2>عروض سابقة</h2>`+grp(old,1).split('<div class="day">').slice(0,6).join('<div class="day">')}
  $("offers").innerHTML=h;
 }
-$("offers").onclick=async e=>{const d=e.target.dataset;if(d.ed&&window.openEdit)window.openEdit(d.ed);else if(d.cp&&window.openCopy)window.openCopy(d.cp);else if(d.ext&&db){const o=offers.find(x=>x.id===d.ext);if(o){const{id,...r}=o;try{await db.doc("offers/"+id).set({...r,to:add(o.to||o.date,1)})}catch(x){}}}else if(d.del&&db&&confirm("حذف العرض؟")){try{await db.doc("offers/"+d.del).delete()}catch(x){}}};
+$("offers").onclick=async e=>{const d=e.target.dataset;if(d.ed&&window.openEdit)window.openEdit(d.ed);else if(d.sh&&window.shareImg)window.shareImg();else if(d.cp&&window.openCopy)window.openCopy(d.cp);else if(d.ext&&db){const o=offers.find(x=>x.id===d.ext);if(o){const{id,...r}=o;try{await db.doc("offers/"+id).set({...r,to:add(o.to||o.date,1)})}catch(x){}}}else if(d.del&&db&&confirm("حذف العرض؟")){try{await db.doc("offers/"+d.del).delete()}catch(x){}}};
 function editor(){
  let W=JSON.parse(JSON.stringify(CAT));
  const sh=document.createElement("div");sh.className="sheet";document.body.appendChild(sh);
@@ -210,7 +211,7 @@ function admin(){
 }
 tabs();list();render();
 (async()=>{
- let fs,auth;
+ let fs,auth,regB=false;
  try{const app=initializeApp(firebaseConfig);fs=getFirestore(app);auth=getAuth(app)}catch(e){loaded=true;render();return}
  db={doc:p=>({set:d=>setDoc(doc(fs,p),d),delete:()=>deleteDoc(doc(fs,p))}),collection:p=>({})};
  onSnapshot(doc(fs,"catalog/main"),c=>{if(c.exists()){try{CAT=JSON.parse(c.data().json);rebuild();list()}catch(e){}}},()=>{});
@@ -227,13 +228,16 @@ tabs();list();render();
    ${reg?`<div class="sr2"><button class="bk" id="ls">إرسال الطلب</button><button class="sb" id="lt">رجوع</button></div>`:`<button class="bk wd" id="ls">دخول</button><button class="sb wd" id="lt">أدمن جديد؟ طلب انضمام</button>`}</div>`;
    $("lc").onclick=()=>sc.remove();$("lh").onclick=()=>{$("hp").hidden=!$("hp").hidden};$("lt").onclick=()=>{reg=!reg;draw()};
    $("ls").onclick=async()=>{const e=$("le").value.trim(),p=$("lp").value,m=$("lm");m.textContent="";
-    try{if(!reg){await signInWithEmailAndPassword(auth,e,p);sc.remove();return}
+    try{if(!reg){const c=await signInWithEmailAndPassword(auth,e,p);let okA=(c.user.email||"").toLowerCase()===OWNER_EMAIL.toLowerCase();
+     if(!okA){try{okA=(await getDoc(doc(fs,"admins/"+c.user.uid))).data().approved===true}catch(x){}}
+     if(!okA){await signOut(auth);alert("حسابك لسه مستني موافقة المالك، مينفعش تدخل قبل الموافقة.");return}
+     sc.remove();return}
      const n=$("rn").value.trim(),ph=$("rph").value.trim();
      if(!n||!ph||!e){m.textContent="اكمل كل البيانات";return}if(p.length<8){m.textContent="الباسورد لازم 8 حروف على الأقل";return}
-     const c=await createUserWithEmailAndPassword(auth,e,p);
+     regB=true;const c=await createUserWithEmailAndPassword(auth,e,p);
      await setDoc(doc(fs,"admins/"+c.user.uid),{name:n,phone:ph,email:e,approved:false,createdAt:Date.now()});
-     sc.remove();alert("تم إرسال طلبك ✓ بعد موافقة المالك اقفل الصفحة وافتحها تاني.")}
-    catch(x){const k=x.code||"";m.textContent=k.includes("in-use")?"الإيميل ده مسجل قبل كده":k.includes("weak")?"الباسورد ضعيف":k.includes("invalid-email")?"الإيميل غير صحيح":(!reg&&/credential|wrong-password|user-not-found/.test(k))?"الإيميل أو الباسورد غلط":"تعذر ("+k+")"}}}
+     await signOut(auth);regB=false;sc.remove();alert("تم إرسال طلبك ✓ لما المالك يوافق عليك ادخل بنفس الإيميل والباسورد.")}
+    catch(x){regB=false;const k=x.code||"";m.textContent=k.includes("in-use")?"الإيميل ده مسجل قبل كده":k.includes("weak")?"الباسورد ضعيف":k.includes("invalid-email")?"الإيميل غير صحيح":(!reg&&/credential|wrong-password|user-not-found/.test(k))?"الإيميل أو الباسورد غلط":"تعذر ("+k+")"}}}
   document.body.appendChild(sc);draw()}
  function team(){const sh=document.createElement("div");sh.className="sheet";
   sh.innerHTML=`<div class="in"><div class="hd"><b>إدارة الأدمن</b><button class="x" id="tc">إغلاق ✕</button></div><div id="tl"></div></div>`;document.body.appendChild(sh);
@@ -244,7 +248,7 @@ tabs();list();render();
  onAuthStateChanged(auth,async u=>{isAdm=false;document.querySelectorAll(".fab,.sheet,.scr").forEach(x=>x.remove());
   const own=!!u&&(u.email||"").toLowerCase()===OWNER_EMAIL.toLowerCase();
   if(u){isAdm=own;if(!own){try{isAdm=(await getDoc(doc(fs,"admins/"+u.uid))).data().approved===true}catch(e){}}}
-  if(isAdm)admin();render();
+  if(u&&!isAdm&&!regB){signOut(auth);return}if(isAdm)admin();render();
   $("tm").hidden=!own;$("tm").textContent="👥 إدارة الأدمن";
   au.textContent=!u?"دخول الأدمن":isAdm?"خروج ("+u.email+")":"طلبك في انتظار موافقة المالك – خروج"});
 })();
@@ -256,4 +260,40 @@ ib.onclick=async()=>{if(dp){dp.prompt();try{await dp.userChoice}catch(e){}dp=nul
  const sh=document.createElement("div");sh.className="sheet";
  sh.innerHTML=`<div class="in"><div class="hd"><b>تثبيت التطبيق</b><button class="x" id="ic">إغلاق ✕</button></div><ol class="how">${ios?"<li>افتح اللينك من متصفح <b>Safari</b></li><li>اضغط زرار المشاركة ⬆️ اللي تحت</li><li>اختار <b>Add to Home Screen</b> (إضافة إلى الشاشة الرئيسية)</li><li>اضغط <b>Add</b></li>":"<li>افتح اللينك من <b>Chrome</b></li><li>اضغط ⋮ (القايمة) اللي فوق</li><li>اختار <b>Install app</b> أو <b>Add to Home screen</b> (تثبيت التطبيق)</li><li>اضغط <b>Install</b></li>"}</ol></div>`;
  document.body.appendChild(sh);$("ic").onclick=()=>sh.remove()}}
+
+window.shareImg=async()=>{
+ try{await document.fonts.load('800 40px Hamdy')}catch(e){}
+ const t=today(),B=BR[br],list=offers.filter(o=>o.branch===B&&o.date<=t&&(o.to||o.date)>=t);if(!list.length)return;
+ const W=1080,PAD=40,hp=v=>v!==""&&v!=null,font=z=>`800 ${z}px Hamdy,Tahoma,sans-serif`;
+ const cv=document.createElement("canvas");cv.width=W;cv.height=9000;const c=cv.getContext("2d");
+ const rr=(x,y,w,h,r)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
+ const tx=(str,x,y,z,col,al)=>{c.font=font(z);c.fillStyle=col;c.textAlign=al;c.textBaseline="top";c.direction="rtl";c.fillText(str,x,y)};
+ const wrap=(str,mw)=>{const ws=String(str).split(" "),L=[];let ln="";for(const w of ws){const q=ln?ln+" "+w:w;if(c.measureText(q).width>mw&&ln){L.push(ln);ln=w}else ln=q}if(ln)L.push(ln);return L};
+ c.fillStyle="#faf6ed";c.fillRect(0,0,W,9000);
+ c.fillStyle="#4a1d7a";c.fillRect(0,0,W,300);c.fillStyle="#c9a55b";c.fillRect(0,300,W,12);
+ const lg=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src="icon-512.png"});
+ if(lg){c.save();rr((W-200)/2,50,200,200,44);c.clip();c.drawImage(lg,(W-200)/2,50,200,200);c.restore()}
+ tx("عروض اليوم",W/2,350,84,"#4a1d7a","center");tx("فرع "+B,W/2,450,66,"#f04e8a","center");tx(dl(t),W/2,545,40,"#7d6e8a","center");
+ let y=630;const R=W-PAD-30,iw=W-2*PAD-60;
+ for(const o of list){const n=norm(o),each=n.mode==="each";
+  const draw=(dry,y0)=>{let y=y0+26;
+   if(n.title){c.font=font(54);for(const l of wrap(n.title,iw)){if(!dry)tx(l,R,y,54,"#4a1d7a","right");y+=70}}
+   if(!dry)tx(bd(o,t).replace("⏳ ",""),R,y,32,"#943055","right");y+=54;
+   for(const i of n.items){c.font=font(42);const pr=each&&hp(i.p);
+    wrap(i.n,pr?iw-270:iw-44).forEach((l,k)=>{if(!dry){tx(l,R-34,y,42,"#111111","right");if(k===0){c.fillStyle="#c9a55b";c.beginPath();c.arc(R-10,y+26,9,0,7);c.fill()}
+      if(k===0&&pr)tx((i.f?"يبدأ من ":"")+i.p+" ج",PAD+30,y-4,54,"#4a1d7a","left")}y+=66})}
+   if(!each&&hp(n.price)){y+=8;if(!dry)tx((n.from?"يبدأ من ":"")+n.price+" ج",R,y,90,"#4a1d7a","right");y+=118}
+   return y+20};
+  const e=draw(true,y);c.fillStyle="#fbe3ec";rr(PAD,y,W-2*PAD,e-y,30);c.fill();c.lineWidth=5;c.strokeStyle="#f04e8a";c.stroke();draw(false,y);y=e+30}
+ c.fillStyle="#4a1d7a";c.fillRect(0,y+10,W,170);tx("صالون نوسا",W/2,y+34,60,"#ffffff","center");tx(location.host+location.pathname.replace(/\/$/,""),W/2,y+116,28,"#c9a55b","center");
+ const H=y+180,out=document.createElement("canvas");out.width=W;out.height=H;out.getContext("2d").drawImage(cv,0,0,W,H,0,0,W,H);
+ const url=out.toDataURL("image/png"),blob=await new Promise(r=>out.toBlob(r,"image/png")),file=new File([blob],"nosa-offers.png",{type:"image/png"});
+ const txt=["🎀 عروض نوسا - فرع "+B,dl(t),""].concat(list.flatMap(o=>{const n=norm(o),L=[];if(n.title)L.push("*"+n.title+"*");n.items.forEach(i=>L.push("• "+i.n+(n.mode==="each"&&hp(i.p)?" — "+(i.f?"يبدأ من ":"")+i.p+" ج":"")));if(n.mode!=="each"&&hp(n.price))L.push("السعر: "+(n.from?"يبدأ من ":"")+n.price+" ج");L.push("");return L})).join("\n")+"\n"+location.origin+location.pathname;
+ const sh=document.createElement("div");sh.className="sheet";
+ sh.innerHTML=`<div class="in"><div class="hd"><b>مشاركة عروض فرع ${esc(B)}</b><button class="x" id="sx">إغلاق ✕</button></div><img src="${url}" alt="" style="width:100%;border:1px solid var(--bd);border-radius:14px;margin:8px 0"><p class="mu">دوس «مشاركة الصورة» واختار واتساب، وبعدين الجروب أو العميلة.</p><button class="a wide" id="s1">مشاركة الصورة</button><button class="gh" id="s2">حفظ الصورة</button><button class="gh" id="s3">مشاركة كنص على واتساب</button><div class="mu" id="sm"></div></div>`;
+ document.body.appendChild(sh);$("sx").onclick=()=>sh.remove();
+ const save=()=>{const a=document.createElement("a");a.href=url;a.download="nosa-offers-"+B+".png";document.body.appendChild(a);a.click();a.remove()};
+ $("s1").onclick=()=>{if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],title:"عروض نوسا - فرع "+B}).catch(()=>{});else{save();$("sm").textContent="المشاركة المباشرة مش مدعومة هنا، اتحفظت الصورة وابعتيها من الجاليري."}};
+ $("s2").onclick=save;$("s3").onclick=()=>window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank");
+};
 </script></body></html>
