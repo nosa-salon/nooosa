@@ -101,12 +101,11 @@ let CAT=[
 let ALL=CAT.flatMap(c=>c[1].map(s=>s[0]));const rebuild=()=>{ALL=CAT.flatMap(c=>c[1].map(s=>s[0]))};
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
-const picked=new Set();
 let br=0,offers=[],isAdm=false,db=null,loaded=false;
 function tabs(){$("tabs").innerHTML=BR.map((b,i)=>`<button class="${i==br?"on":""}" data-i="${i}">فرع ${b}</button>`).join("");
 $("tabs").onclick=e=>{const i=e.target.dataset.i;if(i!=null){br=+i;tabs();render()}}}
 const HC=["#4a1d7a","#6a2c91","#7b3fa0","#5a2a8a","#8a3b9c","#3f2a7a","#6d2f78"];
-function list(){$("list").innerHTML=CAT.map(([n,r],i)=>`<div class="card"><div class="ch" style="background:${HC[i%HC.length]}">${esc(n)}</div>${r.map(([a,p,f])=>`<label class="row"><input type="checkbox" value="${esc(a+": "+(f?"يبدأ من ":"")+p+" ج")}" ${picked.has(a+": "+(f?"يبدأ من ":"")+p+" ج")?"checked":""}><span style="flex:1;margin-inline-start:8px">${esc(a)}</span><span class="p">${f?'<small class="fm">يبدأ من</small> ':""}${esc(p)}</span></label>`).join("")}</div>`).join("")}
+function list(){$("list").innerHTML=CAT.map(([n,r],i)=>`<div class="card"><div class="ch" style="background:${HC[i%HC.length]}">${esc(n)}</div>${r.map(([a,p,f])=>`<div class="row"><span>${esc(a)}</span><span class="p">${f?'<small class="fm">يبدأ من</small> ':""}${esc(p)}</span></div>`).join("")}</div>`).join("")}
 const dl=d=>new Date(d+"T00:00:00").toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long"});
 const add=(d,n)=>{const x=new Date(d+"T00:00:00");x.setDate(x.getDate()+n);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
 const dd=(a,b)=>Math.round((new Date(b+"T00:00:00")-new Date(a+"T00:00:00"))/864e5);
@@ -117,8 +116,6 @@ const norm=o=>({title:o.title&&o.title!=="عرض اليوم"?o.title:"",items:o.
 function render(){
  const t=today(),mine=offers.filter(o=>o.branch===BR[br]),to=o=>o.to||o.date;
  const row=o=>{const n=norm(o),each=n.mode==="each",hp=v=>v!==""&&v!=null;
-  if(o.date<=t&&to(o)>=t)return `<div style="margin-bottom:14px"><img src="${offerImg(o,BR[br],t).toDataURL("image/jpeg",.9)}" alt="${esc(offerText(o))}" style="width:100%;display:block;border-radius:14px;border:1px solid var(--bd)"><button class="gh" data-copy="${esc(o.id)}">📋 نسخ العرض</button>
-   ${isAdm?`<div class="ac"><button class="x" data-ed="${esc(o.id)}">✏️ تعديل</button> <button class="x" data-ext="${esc(o.id)}">＋ يوم</button> <button class="x" data-cp="${esc(o.id)}">📋 نسخ لفرع تاني</button> <button class="x" data-del="${esc(o.id)}">🗑 حذف</button></div>`:""}</div>`;
   return `<div class="of"><div class="oh">${n.title?`<div class="ot">${esc(n.title)}</div>`:""}<span class="bd">${bd(o,t)}</span></div>
   <div class="oi">${n.items.map(i=>`<div class="ir"><span>${esc(i.n)}</span>${each&&hp(i.p)?`<span class="p">${i.f?'<small class="fm">يبدأ من</small> ':""}${esc(i.p)} ج</span>`:""}</div>`).join("")}</div>
   ${!each&&hp(n.price)?`<div class="tp">${n.from?'<small class="fm">يبدأ من</small> ':""}${esc(n.price)} ج</div>`:""}
@@ -264,18 +261,20 @@ ib.onclick=async()=>{if(dp){dp.prompt();try{await dp.userChoice}catch(e){}dp=nul
  sh.innerHTML=`<div class="in"><div class="hd"><b>تثبيت التطبيق</b><button class="x" id="ic">إغلاق ✕</button></div><ol class="how">${ios?"<li>افتح اللينك من متصفح <b>Safari</b></li><li>اضغط زرار المشاركة ⬆️ اللي تحت</li><li>اختار <b>Add to Home Screen</b> (إضافة إلى الشاشة الرئيسية)</li><li>اضغط <b>Add</b></li>":"<li>افتح اللينك من <b>Chrome</b></li><li>اضغط ⋮ (القايمة) اللي فوق</li><li>اختار <b>Install app</b> أو <b>Add to Home screen</b> (تثبيت التطبيق)</li><li>اضغط <b>Install</b></li>"}</ol></div>`;
  document.body.appendChild(sh);$("ic").onclick=()=>sh.remove()}}
 
-function offerImg(o,B,t){const list=[o];
+window.shareImg=async()=>{
+ try{await document.fonts.load('800 40px Hamdy')}catch(e){}
+ const t=today(),B=BR[br],list=offers.filter(o=>o.branch===B&&o.date<=t&&(o.to||o.date)>=t);if(!list.length)return;
  const W=1080,PAD=40,hp=v=>v!==""&&v!=null,font=z=>`800 ${z}px Hamdy,Tahoma,sans-serif`;
  const cv=document.createElement("canvas");cv.width=W;cv.height=9000;const c=cv.getContext("2d");
  const rr=(x,y,w,h,r)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
  const tx=(str,x,y,z,col,al)=>{c.font=font(z);c.fillStyle=col;c.textAlign=al;c.textBaseline="top";c.direction="rtl";c.fillText(str,x,y)};
  const wrap=(str,mw)=>{const ws=String(str).split(" "),L=[];let ln="";for(const w of ws){const q=ln?ln+" "+w:w;if(c.measureText(q).width>mw&&ln){L.push(ln);ln=w}else ln=q}if(ln)L.push(ln);return L};
  c.fillStyle="#faf6ed";c.fillRect(0,0,W,9000);
- c.fillStyle="#4a1d7a";c.fillRect(0,0,W,220);c.fillStyle="#c9a55b";c.fillRect(0,220,W,12);
- const lg=window.nlg;
- if(lg){c.save();rr((W-170)/2,25,170,170,40);c.clip();c.drawImage(lg,(W-170)/2,25,170,170);c.restore()}
- tx("عروض اليوم",W/2,252,60,"#4a1d7a","center");tx("فرع "+B,W/2,325,76,"#f04e8a","center");tx(dl(t),W/2,420,38,"#7d6e8a","center");
- let y=485;const R=W-PAD-30,iw=W-2*PAD-60;
+ c.fillStyle="#4a1d7a";c.fillRect(0,0,W,300);c.fillStyle="#c9a55b";c.fillRect(0,300,W,12);
+ const lg=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src="icon-512.png"});
+ if(lg){c.save();rr((W-200)/2,50,200,200,44);c.clip();c.drawImage(lg,(W-200)/2,50,200,200);c.restore()}
+ tx("عروض اليوم",W/2,350,84,"#4a1d7a","center");tx("فرع "+B,W/2,450,66,"#f04e8a","center");tx(dl(t),W/2,545,40,"#7d6e8a","center");
+ let y=630;const R=W-PAD-30,iw=W-2*PAD-60;
  for(const o of list){const n=norm(o),each=n.mode==="each";
   const draw=(dry,y0)=>{let y=y0+26;
    if(n.title){c.font=font(54);for(const l of wrap(n.title,iw)){if(!dry)tx(l,R,y,54,"#4a1d7a","right");y+=70}}
@@ -286,38 +285,15 @@ function offerImg(o,B,t){const list=[o];
    if(!each&&hp(n.price)){y+=8;if(!dry)tx((n.from?"يبدأ من ":"")+n.price+" ج",R,y,90,"#4a1d7a","right");y+=118}
    return y+20};
   const e=draw(true,y);c.fillStyle="#fbe3ec";rr(PAD,y,W-2*PAD,e-y,30);c.fill();c.lineWidth=5;c.strokeStyle="#f04e8a";c.stroke();draw(false,y);y=e+30}
- const H=Math.max(1080,y+200),ft=H-190;
- c.fillStyle="#4a1d7a";c.fillRect(0,ft,W,190);tx("للحجز والاستفسار واتساب",W/2,ft+18,36,"#c9a55b","center");tx("دعاء 01026108727",W/2,ft+70,42,"#ffffff","center");tx("منى 01131253635",W/2,ft+124,42,"#ffffff","center");
- const out=document.createElement("canvas");out.width=W;out.height=H;out.getContext("2d").drawImage(cv,0,0,W,H,0,0,W,H);return out;
-}
-function offerText(o){const n=norm(o),hp=v=>v!==""&&v!=null,L=["🎀 عروض نوسا - فرع "+o.branch];if(n.title)L.push("*"+n.title+"*");
- n.items.forEach(i=>L.push("• "+i.n+(n.mode==="each"&&hp(i.p)?" — "+(i.f?"يبدأ من ":"")+i.p+" ج":"")));
- if(n.mode!=="each"&&hp(n.price))L.push("السعر: "+(n.from?"يبدأ من ":"")+n.price+" ج");return L.join("\n")}
-window.shareImg=async()=>{
- const t=today(),B=BR[br],list=offers.filter(o=>o.branch===B&&o.date<=t&&(o.to||o.date)>=t);if(!list.length)return;
- const urls=list.map(o=>offerImg(o,B,t).toDataURL("image/png"));
- const files=await Promise.all(urls.map(async(u,i)=>new File([await(await fetch(u)).blob()],"nosa-"+(i+1)+".png",{type:"image/png"})));
- const txt=list.map(offerText).join("\n\n")+"\n"+location.origin+location.pathname;
+ c.fillStyle="#4a1d7a";c.fillRect(0,y+10,W,170);tx("صالون نوسا",W/2,y+34,60,"#ffffff","center");tx(location.host+location.pathname.replace(/\/$/,""),W/2,y+116,28,"#c9a55b","center");
+ const H=y+180,out=document.createElement("canvas");out.width=W;out.height=H;out.getContext("2d").drawImage(cv,0,0,W,H,0,0,W,H);
+ const url=out.toDataURL("image/png"),blob=await new Promise(r=>out.toBlob(r,"image/png")),file=new File([blob],"nosa-offers.png",{type:"image/png"});
+ const txt=["🎀 عروض نوسا - فرع "+B,dl(t),""].concat(list.flatMap(o=>{const n=norm(o),L=[];if(n.title)L.push("*"+n.title+"*");n.items.forEach(i=>L.push("• "+i.n+(n.mode==="each"&&hp(i.p)?" — "+(i.f?"يبدأ من ":"")+i.p+" ج":"")));if(n.mode!=="each"&&hp(n.price))L.push("السعر: "+(n.from?"يبدأ من ":"")+n.price+" ج");L.push("");return L})).join("\n")+"\n"+location.origin+location.pathname;
  const sh=document.createElement("div");sh.className="sheet";
- sh.innerHTML=`<div class="in"><div class="hd"><b>مشاركة عروض فرع ${esc(B)}</b><button class="x" id="sx">إغلاق ✕</button></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0">${urls.map(u=>`<img src="${u}" alt="" style="width:100%">`).join("")}</div><button class="a wide" id="s1">مشاركة الصور</button><button class="gh" id="s2">حفظ الصور</button><button class="gh" id="s3">مشاركة كنص على واتساب</button><div class="mu" id="sm"></div></div>`;
+ sh.innerHTML=`<div class="in"><div class="hd"><b>مشاركة عروض فرع ${esc(B)}</b><button class="x" id="sx">إغلاق ✕</button></div><img src="${url}" alt="" style="width:100%;border:1px solid var(--bd);border-radius:14px;margin:8px 0"><p class="mu">دوس «مشاركة الصورة» واختار واتساب، وبعدين الجروب أو العميلة.</p><button class="a wide" id="s1">مشاركة الصورة</button><button class="gh" id="s2">حفظ الصورة</button><button class="gh" id="s3">مشاركة كنص على واتساب</button><div class="mu" id="sm"></div></div>`;
  document.body.appendChild(sh);$("sx").onclick=()=>sh.remove();
- const save=()=>urls.forEach((u,i)=>{const a=document.createElement("a");a.href=u;a.download="nosa-"+B+"-"+(i+1)+".png";document.body.appendChild(a);a.click();a.remove()});
- $("s1").onclick=()=>{if(navigator.canShare&&navigator.canShare({files}))navigator.share({files}).catch(()=>{});else{save();$("sm").textContent="اتحفظت الصور، ابعتيها من الجاليري."}};
+ const save=()=>{const a=document.createElement("a");a.href=url;a.download="nosa-offers-"+B+".png";document.body.appendChild(a);a.click();a.remove()};
+ $("s1").onclick=()=>{if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],title:"عروض نوسا - فرع "+B}).catch(()=>{});else{save();$("sm").textContent="المشاركة المباشرة مش مدعومة هنا، اتحفظت الصورة وابعتيها من الجاليري."}};
  $("s2").onclick=save;$("s3").onclick=()=>window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank");
 };
-// اختيار الأسعار ونسخ العروض
-const ADM=[["دعاء","201026108727"],["منى","201131253635"]];
-const ask=()=>"أهلاً نوسا، حابة أستفسر عن (فرع "+BR[br]+"):\n"+[...picked].map(x=>"• "+x).join("\n");
-async function copyText(x,b){try{await navigator.clipboard.writeText(x);const o=b.textContent;b.textContent="اتنسخ ✓";setTimeout(()=>b.textContent=o,1500)}catch(e){prompt("انسخ من هنا",x)}}
-const bar=document.createElement("div");bar.style.cssText="position:fixed;bottom:0;left:0;right:0;z-index:4;background:#fffcf6;border-top:2px solid #c9a55b;padding:10px;text-align:center;display:none";
-bar.innerHTML=`<b id="pn"></b><div><button class="x" data-c="1">📋 نسخ</button> ${ADM.map(([n,p])=>`<button class="x" data-w="${p}">واتساب ${n}</button>`).join(" ")} <button class="x" data-r="1">إلغاء</button></div>`;
-document.body.appendChild(bar);
-const upd=()=>{bar.style.display=picked.size?"block":"none";$("pn").textContent="المختار: "+picked.size};
-bar.onclick=e=>{const d=e.target.dataset;if(d.c)copyText(ask(),e.target);else if(d.w)window.open("https://wa.me/"+d.w+"?text="+encodeURIComponent(ask()),"_blank");else if(d.r){picked.clear();upd();list()}};
-$("list").addEventListener("change",e=>{const v=e.target.value;e.target.checked?picked.add(v):picked.delete(v);upd()});
-$("offers").addEventListener("click",e=>{const id=e.target.dataset.copy,o=id&&offers.find(x=>x.id===id);if(o)copyText(offerText(o),e.target)});
-const ct=document.createElement("div");ct.innerHTML=`<h2>للحجز والاستفسار</h2>`+ADM.map(([n,p])=>`<a class="gh" style="display:block;text-align:center;text-decoration:none;margin-bottom:8px" target="_blank" rel="noopener" href="https://wa.me/${p}">📲 واتساب أدمن ${n}</a>`).join("");
-$("offers").after(ct);
-{const i=new Image();i.onload=()=>{window.nlg=i;render()};i.src="icon-512.png"}
-document.fonts.load('800 40px Hamdy',"ع").then(()=>render()).catch(()=>{});
 </script></body></html>
