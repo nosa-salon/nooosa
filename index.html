@@ -174,6 +174,7 @@ function admin(){
   const du=[[1,"يوم واحد"],[2,"يومين"],[3,"3 أيام"],[4,"4 أيام"],[5,"5 أيام"],[6,"6 أيام"],[7,"أسبوع"],[10,"10 أيام"],[14,"أسبوعين"],[30,"شهر"]];if(!du.some(x=>x[0]===+F.l))du.push([+F.l,F.l+" يوم"]);du.sort((a,b)=>a[0]-b[0]);
   sh.innerHTML=`<div class="in"><div class="hd"><b>${edId?"تعديل العرض":cpSrc?"نسخ عرض لفرع تاني":"عرض جديد"}</b><button class="x" id="cl">إغلاق ✕</button></div>
   ${dr.length?`<div class="card"><b style="color:var(--ac)">جاهزة للنشر (${dr.length})</b>${dr.map((o,i)=>`<div class="row"><span>${esc(o.title||o.items.map(x=>x.n).join(" + "))}</span><span>${o.mode==="each"?"":`<span class="p">${esc(pv(o.price,o.from))}</span>`} <button class="x" data-dd="${i}">✕</button></span></div>`).join("")}</div>`:""}
+  ${edId?"":`<details class="card" open><summary><b>املأ العرض من رسالة</b></summary><textarea id="px" rows="5" style="width:100%;box-sizing:border-box;font:inherit" placeholder="الصق العرض هنا، مثال:&#10;عروض البشرة&#10;تنضيف بشرة 199&#10;تنضيف كادولي 199"></textarea><button class="a wide" id="pb" type="button">قسّم العرض</button></details>`}
   <label class="mu">1) اسم العرض</label><input id="ft" placeholder="مثال: باكدج 999" value="${esc(cur.title)}">
   <label class="mu">2) البنود: ابحث في الخدمات أو اكتب بند جديد</label>
   <div class="srow"><input id="sq" placeholder="🔍 ابحث أو اكتب بند…" autocomplete="off"><button class="a" id="sa" type="button">＋ إضافة</button></div><div id="sr"></div>
@@ -186,6 +187,10 @@ function admin(){
   <select id="fb">${BR.map(b=>`<option ${b===F.b?"selected":""}>${b}</option>`).join("")}${edId?"":`<option value="all" ${F.b==="all"?"selected":""}>كل الفروع</option>`}${cpSrc&&!edId?`<option value="others" ${F.b==="others"?"selected":""}>باقي الفروع (غير ${cpSrc})</option>`:""}</select>
   <label class="mu">يبدأ من</label><input id="fd" type="date" value="${esc(F.d)}"><label class="mu">مدة العرض</label><select id="fl">${du.map(([n,l])=>`<option value="${n}" ${+F.l===n?"selected":""}>${l}</option>`).join("")}</select>
   <button class="a wide" id="fs">${edId?"حفظ التعديل":dr.length?"نشر الكل":"نشر العرض"}</button><div class="mu" id="fm"></div></div>`;
+  if($("pb")){const go=()=>{const L=parseOffers($("px").value);if(!L.length){$("fm").textContent="ملقتش عرض في الكلام ده";return}
+    const bad=L.find(o=>!ok(o));if(bad&&L.length>1){$("fm").textContent="فيه عرض ناقص سعره: "+(bad.title||bad.items[0].n);return}
+    rd();if(ok(cur))dr.push(mk2(cur));cur=L.pop();L.forEach(o=>dr.push(mk2(o)));draw();$("fm").textContent="اتقسم ✓ راجع البنود والأسعار والفرع قبل النشر"};
+   $("pb").onclick=go;$("px").onpaste=()=>setTimeout(go,50)}
   $("cl").onclick=()=>{rd();if(edId||cpSrc){edId=null;cpSrc=null;cur=blank();F=F0()}sh.hidden=true};
   $("sq").oninput=e=>{const q=e.target.value.trim();$("sr").innerHTML=q?ALL.filter(x=>x.includes(q)).slice(0,6).map(x=>`<button class="opt" data-a="${esc(x)}">${esc(x)} <span class="p">${esc(PR[x])}</span></button>`).join(""):""};
   const add1=n=>{rd();cur.items.push({n,p:"",f:false});draw();$("sq").focus()};
@@ -308,8 +313,22 @@ window.shareImg=async only=>{
  $("s1").onclick=()=>{if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],title:"عروض نوسا - فرع "+B}).catch(()=>{});else{save();$("sm").textContent="المشاركة المباشرة مش مدعومة هنا، اتحفظت الصورة وابعتيها من الجاليري."}};
  $("s2").onclick=save;$("s3").onclick=()=>window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank");
 };
+// تقسيم نص العرض تلقائي: سطر فاضي بين كل عرض والتاني
+function parseOffers(text){
+ const t=String(text).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\r/g,"");
+ const RE=/^(.*?)[\s:=\-–—]*(?:\s+بـ?)?\s*(\d{2,5})\s*(?:جنيه|جنية|ج\.?م?|LE)?$/i;
+ return t.split(/\n\s*\n/).map(block=>{
+  const rows=block.split("\n").map(l=>l.replace(/[\p{Extended_Pictographic}\uFE0F*_•●▪]/gu,"").replace(/^[\s\-–—.]+|[\s.!،]+$/g,"")).filter(Boolean).map(l=>{const f=/يبد[أا] من/.test(l),c=l.replace(/يبد[أا] من/,"").trim(),m=c.match(RE);return{raw:l,n:m?m[1].trim():c,p:m?m[2]:"",f}});
+  if(!rows.length)return null;
+  let title="",price="",from=false;
+  if(rows.length>1&&(!rows[0].p||rows.slice(1).every(r=>!r.p))){const h=rows.shift();title=h.raw;if(h.p&&rows.every(r=>!r.p)){price=h.p;from=h.f}}
+  const items=rows.filter(r=>{if(/^(ال)?(سعر|بسعر|اجمالي|إجمالي|فقط|ب|بـ)?( العرض)?$/.test(r.n)&&r.p){price=r.p;from=r.f;return false}return r.n});
+  const each=!price&&items.some(r=>r.p);
+  return{title,items:items.map(r=>({n:each||!r.p?r.n:r.raw,p:each?r.p:"",f:each&&r.f})),mode:each?"each":"total",price,f:from};
+ }).filter(o=>o&&o.items.length);
+}
 // إضافات: نسخ ومشاركة كل عرض، اختيار الأسعار، واتساب الأدمن
-const ADM=[["دعاء","201026108727"],["منى","201131253635"]];
+const ADM=[["دعاء","201026108727"],["بسنت","201131253635"]];
 const ask=()=>"أهلاً نوسا، حابة أستفسر عن (فرع "+BR[br]+"):\n"+[...picked].map(x=>"• "+x).join("\n");
 const offerText=o=>{const n=norm(o),has=v=>v!==""&&v!=null,L=["🎀 عروض نوسا - فرع "+o.branch];if(n.title)L.push(n.title);
  n.items.forEach(i=>L.push("• "+i.n+(n.mode==="each"&&has(i.p)?": "+(i.f?"يبدأ من ":"")+i.p+" ج":"")));
